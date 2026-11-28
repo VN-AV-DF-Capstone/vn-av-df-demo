@@ -329,7 +329,7 @@ if MODE == "detect":
     detector = Detector(cfg, run_dir, MODELS, seed=SEED)
     print("Models:", detector.names())
     print("Checkpoints:", detector.checkpoints)
-WORK = Path("/kaggle/temp/demo")  # ngoài /kaggle/working và /tmp nên phải khai báo cho gradio
+WORK = Path("/tmp/vnav-demo")  # kết quả mỗi lần bấm: gradio chỉ trả file trong /tmp, /kaggle/working hoặc allowed_paths
 app = build_app(cfg, detector, GENERATORS, VOICES, work=WORK, mode=MODE)
 _, local_url, share_url = app.queue().launch(share=True, prevent_thread_lock=True, allowed_paths=[str(WORK)])
 if not share_url:  # máy chủ gradio.live từ chối (hay gặp trên Kaggle): mở tunnel Cloudflare, không cần tài khoản
