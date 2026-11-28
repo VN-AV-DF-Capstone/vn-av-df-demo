@@ -299,6 +299,8 @@ def restore_or_install():
     print("cache:", found[0].parent if found else "không có (cài từ đầu)")
     for part in PARTS:
         started, entry = time.time(), cache.get(part)
+        if part == "common":  # YuNet, SyncNet... tải vào ROOT/data_pipeline/checkpoints, không nằm trong cache: luôn tải (vài chục MB)
+            entry = None
         if entry and entry.get("error"):
             drop(part, "lúc tạo cache đã cài lỗi")
             continue
