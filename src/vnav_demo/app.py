@@ -362,7 +362,7 @@ def build_app(cfg, detector, generators, voices, work=None, mode="all"):
                                 compare = gr.HTML()
                             with gr.Tab("Miệng & tiếng", id="mouth"):
                                 gallery = gr.Gallery(label="Vùng miệng tại chỗ nghi ngờ nhất (khung = hộp miệng)",
-                                                     columns=6, height=190)
+                                                     columns=6, height=190, format="png")
                                 audio = gr.Plot(show_label=False, format="png")
                             with gr.Tab("Đáp án", id="truth"):
                                 versus = gr.HTML(truth_html(None, None))
