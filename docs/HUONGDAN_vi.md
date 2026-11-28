@@ -27,7 +27,7 @@ Làm lần lượt với từng file `demo_detect.ipynb`, `demo_lipsync.ipynb`, 
 
 ## 3. Tạo cache (mỗi notebook một lần, phiên CPU)
 
-1. Add-ons → **Secrets**: thêm `KAGGLE_USERNAME`, `KAGGLE_KEY` (Kaggle → Settings → API → Create New Token; mở `kaggle.json` lấy hai giá trị) và bật cho notebook.
+1. Add-ons → **Secrets**: thêm `KAGGLE_API_TOKEN` = access token (Kaggle → Settings → API Tokens → Generate New Token) và bật cho notebook. Token kiểu cũ (`kaggle.json`) thì thêm `KAGGLE_USERNAME` và `KAGGLE_KEY`.
 2. Cell 2: `ONLY_BUILD_CACHE = True`.
 3. Accelerator **None**, rồi **Save Version → Save & Run All**. Không cần mở trình duyệt chờ.
 4. Notebook cài từng phần, nén, xoá rồi upload dataset private `vn-av-df-cache-<detect|lipsync|voice>`. Log in thời gian và dung lượng từng phần. Công cụ cài lỗi được ghi lại và bỏ qua.

@@ -113,9 +113,10 @@ VOICES = ["f5_vi", "voxcpm2", "vixtts", "omnivoice", "vieneu", "seedvc"]
 
 CONFIG_TAIL = """
 # Tạo cache: True = chỉ cài + nén + upload dataset private CACHE_PREFIX-<MODE>, không mở demo
-# (phiên CPU được, không tốn quota GPU; cần secret KAGGLE_USERNAME + KAGGLE_KEY)
+# (phiên CPU được, không tốn quota GPU; cần secret KAGGLE_API_TOKEN, token kiểu cũ thì KAGGLE_USERNAME + KAGGLE_KEY)
 ONLY_BUILD_CACHE = False
 CACHE_PREFIX = "vn-av-df-cache"
+CACHE_OWNER = "linhxm"  # tài khoản Kaggle giữ dataset cache
 import torch
 settings.DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 if settings.DEVICE == "cpu" and MODE != "detect" and not ONLY_BUILD_CACHE:
@@ -232,8 +233,19 @@ def build_cache():
     """Cài từng phần, nén rồi xoá (đĩa chỉ phải chứa một phần + các bản nén), upload một dataset."""
     from kaggle_secrets import UserSecretsClient
     secret = UserSecretsClient()
-    os.environ["KAGGLE_USERNAME"] = secret.get_secret("KAGGLE_USERNAME")
-    os.environ["KAGGLE_KEY"] = secret.get_secret("KAGGLE_KEY")
+
+    def read_secret(name):
+        try:
+            return secret.get_secret(name)
+        except Exception:
+            return None
+    # Token kiểu mới (Settings → API Tokens → Access token): secret KAGGLE_API_TOKEN; kiểu cũ: USERNAME + KEY
+    token = read_secret("KAGGLE_API_TOKEN")
+    if token:
+        os.environ["KAGGLE_API_TOKEN"] = token
+    else:
+        os.environ["KAGGLE_USERNAME"], os.environ["KAGGLE_KEY"] = read_secret("KAGGLE_USERNAME"), read_secret("KAGGLE_KEY")
+    logged("pip-kaggle", [sys.executable, "-m", "pip", "install", "-q", "-U", "kaggle>=2.0"])  # bản trong image chưa đọc access token
     from kaggle.api.kaggle_api_extended import KaggleApi
     api = KaggleApi()
     api.authenticate()
@@ -267,7 +279,7 @@ def build_cache():
         print(f"{part}: {raw:.1f} GB -> {packed:.1f} GB, {time.time() - started:.0f} s", flush=True)
     (out / "demo-cache.json").write_text(json.dumps(manifest, indent=1))
     slug = f"{CACHE_PREFIX}-{MODE}"
-    ref = f"{os.environ['KAGGLE_USERNAME']}/{slug}"
+    ref = f"{CACHE_OWNER}/{slug}"
     (out / "dataset-metadata.json").write_text(json.dumps({"title": slug, "id": ref, "licenses": [{"name": "other"}]}))
     print(f"upload {ref}: {size_gb([out]):.1f} GB ...", flush=True)
     try:
@@ -317,8 +329,9 @@ if MODE == "detect":
     detector = Detector(cfg, run_dir, MODELS, seed=SEED)
     print("Models:", detector.names())
     print("Checkpoints:", detector.checkpoints)
-app = build_app(cfg, detector, GENERATORS, VOICES, work=Path("/kaggle/temp/demo"), mode=MODE)
-_, local_url, share_url = app.queue().launch(share=True, prevent_thread_lock=True)
+WORK = Path("/kaggle/temp/demo")  # ngoài /kaggle/working và /tmp nên phải khai báo cho gradio
+app = build_app(cfg, detector, GENERATORS, VOICES, work=WORK, mode=MODE)
+_, local_url, share_url = app.queue().launch(share=True, prevent_thread_lock=True, allowed_paths=[str(WORK)])
 if not share_url:  # máy chủ gradio.live từ chối (hay gặp trên Kaggle): mở tunnel Cloudflare, không cần tài khoản
     import re, urllib.request
     cf = Path("/kaggle/temp/cloudflared")
