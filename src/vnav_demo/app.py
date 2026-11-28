@@ -356,14 +356,14 @@ def build_app(cfg, detector, generators, voices, work=None, mode="all"):
                                 annotated = gr.Video(label="Viền màu + nhãn = đoạn nghi ngờ; thanh đáy = dòng thời gian",
                                                      height=430)
                             with gr.Tab("Đoạn & thời gian", id="time"):
-                                timeline = gr.Plot(show_label=False)
+                                timeline = gr.Plot(show_label=False, format="png")
                                 segs = gr.HTML()
                             with gr.Tab("So model", id="models"):
                                 compare = gr.HTML()
                             with gr.Tab("Miệng & tiếng", id="mouth"):
                                 gallery = gr.Gallery(label="Vùng miệng tại chỗ nghi ngờ nhất (khung = hộp miệng)",
                                                      columns=6, height=190)
-                                audio = gr.Plot(show_label=False)
+                                audio = gr.Plot(show_label=False, format="png")
                             with gr.Tab("Đáp án", id="truth"):
                                 versus = gr.HTML(truth_html(None, None))
                             with gr.Tab("Báo cáo", id="report"):
@@ -403,7 +403,7 @@ def build_app(cfg, detector, generators, voices, work=None, mode="all"):
                                 label_file = gr.File(label="Nhãn thật (JSON): tải về, nạp ở notebook Kiểm tra "
                                                            "(hoặc ở notebook lip-sync cho ⑥ bước 2)")
                             with gr.Tab("Khác biệt"):
-                                diff = gr.Plot(show_label=False)
+                                diff = gr.Plot(show_label=False, format="png")
                             with gr.Tab("Nhãn thật"):
                                 fake_label = gr.JSON(show_label=False)
         detect_out = [verdict, annotated, compare, segs, versus, timeline, gallery, audio, report]
