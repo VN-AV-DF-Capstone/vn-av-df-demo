@@ -352,6 +352,10 @@ app.block_thread()
 """
 
 
+# Save & Run All (kể cả lần đẩy bằng API) không mở demo, vì app.block_thread() giữ phiên tới hết giờ; tạo cache vẫn chạy
+SKIP_BATCH = 'BATCH = os.environ.get("KAGGLE_KERNEL_RUN_TYPE") == "Batch" and not ONLY_BUILD_CACHE\n'
+
+
 def notebook(mode):
     cells = [
         cell("markdown", INTRO.format(title=MODES[mode], mode=mode)),
@@ -360,9 +364,10 @@ def notebook(mode):
         cell("markdown", "## 2. Cấu hình"),
         cell("code", CONFIG[mode].strip("\n") + "\n" + CONFIG_TAIL),
         cell("markdown", "## 3. Giải nén cache hoặc cài (tạo cache khi ONLY_BUILD_CACHE)"),
-        cell("code", ASSETS),
+        cell("code", SKIP_BATCH + "if BATCH:\n    print('Save & Run All: bỏ qua, mở demo trong phiên tương tác')\nelse:\n"
+             + textwrap.indent(ASSETS.strip("\n"), "    ")),
         cell("markdown", "## 4. Mở demo (link gradio.live, lỗi thì Cloudflare)"),
-        cell("code", "if ONLY_BUILD_CACHE:\n    print('ONLY_BUILD_CACHE: không mở demo')\nelse:\n"
+        cell("code", "if ONLY_BUILD_CACHE or BATCH:\n    print('ONLY_BUILD_CACHE / Save & Run All: không mở demo')\nelse:\n"
              + textwrap.indent(LAUNCH.strip("\n"), "    ")),
     ]
     for i, c in enumerate(cells):
