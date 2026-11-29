@@ -67,6 +67,7 @@ CSS = """
 .verdict h2 {margin:0 0 8px 0;font-size:22px;letter-spacing:.3px}
 .bad {border-left:5px solid #ff5a3d;box-shadow:0 0 28px rgba(255,90,61,.18)} .bad h2 {color:#ff7a5c}
 .good {border-left:5px solid #3ccf7e;box-shadow:0 0 28px rgba(60,207,126,.14)} .good h2 {color:#5fe39a}
+.warn {border-left:5px solid #f5b83d;box-shadow:0 0 28px rgba(245,184,61,.16)} .warn h2 {color:#ffcc66}
 .chips {display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px 0}
 .chip {background:#22222a;border:1px solid #33333d;border-radius:999px;padding:3px 10px;font-size:12.5px;color:#d6d6dc}
 .chip b {color:#ffb37a}
@@ -94,7 +95,7 @@ EMPTY_DETECT = "<div class='empty'>Tải video lên bên trái rồi bấm <b>Ph
 EMPTY_FAKE = "<div class='empty'>Chọn video thật và kiểu mẫu bên trái rồi bấm <b>Tạo video</b>.<br>Đáp án (đoạn nào bị sửa) hiện ở đây.</div>"
 HELP = """
 **M3-R** (model chính) trả lời riêng ba câu hỏi: *môi có bị vẽ lại*, *giọng có phải AI*, *tiếng có khớp môi*.
-Video **có AI** khi một trong hai câu đầu vượt ngưỡng; tiếng lệch môi một mình chỉ là ghi chú, không đủ để kết luận AI.
+Điểm **AI?** = điểm cao hơn trong hai câu đầu. Video **có AI** khi AI? vượt ngưỡng của nó; AI? chưa tới nhưng một câu riêng vượt ngưỡng riêng thì báo **nghi ngờ, cần xem thêm**. Tiếng lệch môi một mình chỉ là ghi chú, không đủ để kết luận AI.
 
 - **Tổng quan**: video có viền màu ở đoạn nghi ngờ (thanh đáy = dòng thời gian) và kết luận.
 - **Đoạn & thời gian**: các đoạn vượt ngưỡng theo từng câu hỏi và đường điểm theo thời gian.
@@ -128,21 +129,29 @@ def chips(result, primary):
     return "<div class='chips'>" + "".join(f"<span class='chip'>{i}</span>" for i in items) + "</div>"
 
 
+LEVELS = {
+    "ai": ("CÓ DẤU HIỆU AI", "bad"),
+    "suspect": ("NGHI NGỜ, CẦN XEM THÊM", "warn"),
+    "clean": ("KHÔNG THẤY DẤU HIỆU AI", "good"),
+}
+
+
 def verdict_html(found, result):
     primary = result["models"][found["model"]]
     flagged, total = len(found["agreement"]["flagged"]), found["agreement"]["total"]
-    head = "CÓ DẤU HIỆU AI" if found["ai"] else "KHÔNG THẤY DẤU HIỆU AI"
+    level = found.get("level", "ai" if found["ai"] else "clean")
+    head, css = LEVELS[level]
     score = (f"<span class='chip'>{html.escape(primary['label'])}: AI? <b>{fmt(found['ai_score'])}</b>"
              f" / ngưỡng {fmt(found['ai_threshold'])}</span><span class='chip'><b>{flagged}/{total}</b> model báo AI</span>")
     lines = [f"<h2>{head}</h2>", f"<div class='chips'>{score}</div>", chips(result, primary)]
     for r in found["reasons"]:
         when = ", ".join(f"{clock(s['start'])}-{clock(s['end'])}" for s in r["segments"]) or "rải rác, không thành đoạn"
-        prefix = "Ghi chú" if r.get("note_only") else "Lý do"
+        prefix = "Ghi chú" if r.get("note_only") else ("Nghi ngờ" if level == "suspect" else "Lý do")
         lines.append(f"<div class='reason'>{prefix}: <b>{r['title']}</b> ({r['text']}), điểm {fmt(r['score'])} ≥ "
                      f"ngưỡng {fmt(r['threshold'])}; ở {when}</div>")
     for note in found["notes"]:
         lines.append(f"<div class='reason'>{html.escape(note)}</div>")
-    return f"<div class='verdict {'bad' if found['ai'] else 'good'}'>{''.join(lines)}</div>"
+    return f"<div class='verdict {css}'>{''.join(lines)}</div>"
 
 
 def comparison_html(result):

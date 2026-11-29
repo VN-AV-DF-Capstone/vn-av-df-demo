@@ -244,6 +244,24 @@ def test_findings_reasons_truth_and_mismatch_only():
     assert rows["mismatch"]["verdict"] == "báo nhầm"
     calm = findings(fake_result(visual=0.1))  # chỉ lệch môi → không AI, chỉ ghi chú
     assert not calm["ai"] and calm["reasons"][0].get("note_only") and calm["notes"]
+    assert found["level"] == "ai" and calm["level"] == "clean"
+
+
+def test_head_over_its_threshold_but_ai_below_is_suspect():
+    """Đầu visual vượt ngưỡng riêng, AI? (max) chưa tới ngưỡng AI? cao hơn → mức nghi ngờ (vàng)."""
+    from vnav_demo.app import verdict_html
+    from vnav_demo.explain import findings
+
+    result = fake_result(visual=0.6, mismatch=0.1)
+    m = result["models"]["trihead_v5"]
+    m["thresholds"]["ai"] = 0.9
+    m["decision"]["ai"] = False
+    found = findings(result)
+    assert not found["ai"] and found["level"] == "suspect"
+    assert [r["task"] for r in found["reasons"]] == ["visual"]
+    assert any("chưa tới ngưỡng" in n for n in found["notes"])
+    page = verdict_html(found, result)
+    assert "NGHI NGỜ" in page and "verdict warn" in page and "Nghi ngờ: <b>Môi bị vẽ lại" in page
 
 
 def test_ensemble_is_max_of_member_zscores(tmp_path, monkeypatch):

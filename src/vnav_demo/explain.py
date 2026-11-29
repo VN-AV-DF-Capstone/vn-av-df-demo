@@ -4,6 +4,10 @@
 - `findings`: kết luận của model chính (M3-R): AI? = max(visual, audio) như lúc đánh giá; mỗi đầu
   vượt ngưỡng cho một lý do và các đoạn của nó. Mismatch một mình KHÔNG làm video thành "có AI"
   (video thật lồng tiếng / trễ tiếng cũng lệch môi) nên chỉ là ghi chú.
+  Ba mức (`level`): "ai" khi AI? ≥ ngưỡng AI?; "suspect" khi AI? chưa tới nhưng đầu visual hay
+  audio vượt ngưỡng riêng của nó; "clean" khi không đầu nào vượt. Ngưỡng AI? (của max) cao hơn ngưỡng
+  từng đầu vì mỗi ngưỡng giữ FPR 5 % cho câu hỏi của nó, nên hai kết luận có thể vênh; mức "suspect"
+  nói rõ chỗ vênh thay vì báo "không thấy" cạnh một lý do vượt ngưỡng. Kết luận AI? giữ nguyên.
 - `agreement`: các model khác có cùng kết luận ở câu hỏi AI? không.
 - `compare_truth`: khi có nhãn thật (video tạo ở tab "Tạo video giả"), đo đoạn tìm được trùng đoạn
   bị sửa bao nhiêu (IoU theo thời gian, bắt / sót / báo nhầm).
@@ -110,6 +114,7 @@ def findings(result, primary="trihead_v5"):
                 }
             )
     ai = decision.get("ai")
+    level = "ai" if ai else ("suspect" if reasons else "clean")
     if ai and not reasons:  # model chỉ có một điểm AI? (không tách đầu)
         reasons.append(
             {
@@ -122,6 +127,12 @@ def findings(result, primary="trihead_v5"):
             }
         )
     notes = []
+    if level == "suspect" and None not in (out["video"].get("ai"), out["thresholds"].get("ai")):
+        notes.append(
+            f"Một câu hỏi riêng vượt ngưỡng của nó nhưng điểm AI? {out['video']['ai']:.3f} chưa tới ngưỡng "
+            f"{out['thresholds']['ai']:.3f}: chưa đủ để kết luận có AI ở mức báo nhầm 5 %, nên xem thêm "
+            "các tab Đoạn & thời gian và Miệng & tiếng."
+        )
     if decision.get("mismatch"):
         mm = {
             "task": "mismatch",
@@ -155,6 +166,7 @@ def findings(result, primary="trihead_v5"):
     return {
         "model": primary,
         "ai": ai,
+        "level": level,
         "ai_score": out["video"].get("ai"),
         "ai_threshold": out["thresholds"].get("ai"),
         "reasons": reasons,

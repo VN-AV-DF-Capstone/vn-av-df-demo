@@ -231,7 +231,8 @@ def annotate_video(result, found, output, video=None, crf=20):
                     cv2.rectangle(image, tuple(box[:2]), tuple(box[2:]), BGR["visual"], max(2, h // 240))
             text = " + ".join(TASK_TEXT[a][0] for a in dict.fromkeys(active))
             image = _text(image, [(thick + 8, thick + 6, f"⚠ {text}", max(16, h // 22), (255, 255, 255), True)])
-        verdict = "CÓ DẤU HIỆU AI" if found["ai"] else "KHÔNG THẤY DẤU HIỆU AI"
+        verdict = {"ai": "CÓ DẤU HIỆU AI", "suspect": "NGHI NGỜ, CẦN XEM THÊM"}.get(
+            found.get("level", "ai" if found["ai"] else "clean"), "KHÔNG THẤY DẤU HIỆU AI")
         image = _text(image, [(thick + 8, h - thick - max(16, h // 26) - 30, f"{clock(t)} · {verdict}",
                                max(14, h // 30), (255, 255, 255), True)])
         out.append(np.vstack([image, _bar(w, duration, spans, t)]))
