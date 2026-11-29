@@ -337,20 +337,30 @@ if MODE == "detect":
     print("Checkpoints:", detector.checkpoints)
 WORK = Path("/tmp/vnav-demo")  # kết quả mỗi lần bấm: gradio chỉ trả file trong /tmp, /kaggle/working hoặc allowed_paths
 app = build_app(cfg, detector, GENERATORS, VOICES, work=WORK, mode=MODE)
+# Chỉ launch một lần mỗi phiên: launch lại trong cùng process làm Gradio lỗi theo dõi upload
+# ("bound to a different event loop"). Muốn mở lại thì Restart session rồi chạy lại.
 _, local_url, share_url = app.queue().launch(share=True, prevent_thread_lock=True, allowed_paths=[str(WORK)])
 if not share_url:  # máy chủ gradio.live từ chối (hay gặp trên Kaggle): mở tunnel Cloudflare, không cần tài khoản
-    import re, urllib.request
+    import re, threading, urllib.request
     cf = Path("/kaggle/temp/cloudflared")
     if not cf.exists():
         urllib.request.urlretrieve("https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64", cf)
         cf.chmod(0o755)
-    tunnel = subprocess.Popen([str(cf), "tunnel", "--no-autoupdate", "--url", local_url],
-                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    for line in tunnel.stdout:
-        found = re.search(r"https://[a-z0-9-]+\\.trycloudflare\\.com", line)
-        if found:
-            share_url = found.group(0)
+    for attempt in range(3):
+        tunnel = subprocess.Popen([str(cf), "tunnel", "--no-autoupdate", "--url", local_url],
+                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        seen = []
+        for line in tunnel.stdout:
+            seen.append(line.rstrip())
+            found = re.search(r"https://[a-z0-9-]+\\.trycloudflare\\.com", line)
+            if found:
+                share_url = found.group(0)
+                break
+        if share_url:  # đọc tiếp log: pipe đầy thì cloudflared đứng, link chết giữa chừng
+            threading.Thread(target=tunnel.stdout.read, daemon=True).start()
             break
+        print("cloudflared lần", attempt + 1, "không ra link:", *seen[-15:], sep="\\n")
+        time.sleep(10)
 print("Link demo:", share_url)
 app.block_thread()
 """
