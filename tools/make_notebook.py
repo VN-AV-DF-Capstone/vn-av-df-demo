@@ -82,6 +82,10 @@ if attached and not DEMO.exists():
 for url, path in ((MAIN_URL, ROOT), (DEMO_URL, DEMO)):
     if not path.exists():
         logged(f"git-{{path.name}}", ["git", "clone", url, str(path)])
+    elif (path / ".git").exists():  # /kaggle/working còn bản clone của phiên trước: kéo bản mới
+        logged(f"git-{{path.name}}", ["git", "-C", str(path), "pull", "--ff-only"])
+    print(path.name, subprocess.run(["git", "-C", str(path), "log", "--oneline", "-1"],
+                                    capture_output=True, text=True).stdout.strip())
 for name in ("weights", "external"):  # weight lớn ở /kaggle/temp, không vào Output
     (HEAVY / name).mkdir(parents=True, exist_ok=True)
     if not (ROOT / name).exists():
